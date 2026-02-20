@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JS Functions: Interactive Lab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* Slate 50 */
+        }
+        
+        .font-code {
+            font-family: 'Fira Code', monospace;
+        }
+
+        /* Chart Container Styling per requirements */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+
+        .syntax-k { color: #c678dd; } /* Keyword - Purple */
+        .syntax-f { color: #61afef; } /* Function - Blue */
+        .syntax-s { color: #98c379; } /* String - Green */
+        .syntax-v { color: #e06c75; } /* Variable - Red */
+        .syntax-n { color: #d19a66; } /* Number - Orange */
+        .syntax-c { color: #5c6370; font-style: italic; } /* Comment - Grey */
+
+        .nav-item.active {
+            background-color: #1e293b;
+            color: #60a5fa;
+            border-left: 4px solid #3b82f6;
+        }
+        
+        .fade-enter {
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+    <!-- Chosen Palette: "Slate & Code" - Dark Slate (#0f172a) for navigation/code, Light Slate (#f8fafc) for background, with Syntax Highlighting colors (Purple, Blue, Green) as functional accents. -->
+    
+    <!-- Application Structure Plan: 
+         1. Layout: Responsive Sidebar (Navigation) + Main Content Area.
+         2. Dashboard: Overview of the "Function Factory" with a Radar Chart tracking 5 skill metrics (Scope, Parameters, Returns, Algorithms, Syntax).
+         3. Theory Labs (Part 1):
+            - Scope Simulator: Interactive code block to visualize variable shadowing.
+            - Parameter Tester: Input fields to simulate `showCount` with null/undefined/0.
+            - Return Value Check: Simple boolean logic visualizer.
+         4. Coding Challenges (Part 2):
+            - Min-Max Studio: Interactive inputs for `min(a,b)`.
+            - Power Station: Interactive `pow(x,n)` with validation logic.
+            - Arrow Transpiler: A visual "Before/After" toggle to demonstrate the syntax change.
+         5. Why?: This structure breaks the assignment into bite-sized, interactive experiments, allowing the user to "play" with the concepts rather than just reading static text.
+    -->
+
+    <!-- Visualization & Content Choices:
+         - Radar Chart (Chart.js): To visualize the multi-faceted nature of understanding functions (syntax vs logic vs scope).
+         - Syntax Highlighting (HTML/CSS): Essential for reading code clearly.
+         - Input/Output Simulators (Vanilla JS): To replace `prompt`/`alert` with a modern UI, providing instant feedback without blocking the browser.
+         - Toggle Views: For the Arrow Function task, comparing two states of code side-by-side is the most effective way to learn the syntax difference.
+    -->
+
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="flex flex-col md:flex-row h-screen overflow-hidden text-slate-800">
+
+    <!-- Mobile Header -->
+    <div class="md:hidden bg-slate-900 text-white p-4 flex justify-between items-center z-50">
+        <span class="font-bold text-lg font-code">fn() Lab</span>
+        <button id="menuBtn" class="text-slate-300 hover:text-white">☰</button>
+    </div>
+
+    <!-- Sidebar -->
+    <nav id="sidebar" class="bg-slate-900 text-slate-400 w-full md:w-72 flex-shrink-0 flex flex-col transition-transform transform -translate-x-full md:translate-x-0 absolute md:relative h-full z-40 border-r border-slate-800">
+        <div class="p-6 hidden md:block border-b border-slate-800">
+            <h1 class="text-2xl font-bold text-white tracking-tight font-code">JS<span class="text-blue-500">.Functions</span></h1>
+            <p class="text-xs mt-2 text-slate-500">Interactive Assignment 02</p>
+        </div>
+
+        <div class="flex-1 overflow-y-auto py-4">
+            <ul class="space-y-1">
+                <li>
+                    <button onclick="nav('dashboard')" class="nav-item w-full text-left px-6 py-3 hover:bg-slate-800 hover:text-white transition-colors active" data-target="dashboard">
+                        📊 Dashboard
+                    </button>
+                </li>
+                
+                <li class="px-6 py-2 mt-4 text-xs font-bold uppercase tracking-wider text-slate-600">Part 1: Theory</li>
+                <li>
+                    <button onclick="nav('scope')" class="nav-item w-full text-left px-6 py-3 hover:bg-slate-800 hover:text-white transition-colors" data-target="scope">
+                        🔍 Scope & Shadowing
+                    </button>
+                </li>
+                <li>
+                    <button onclick="nav('params')" class="nav-item w-full text-left px-6 py-3 hover:bg-slate-800 hover:text-white transition-colors" data-target="params">
+                        🎲 Parameters
+                    </button>
+                </li>
+                <li>
+                    <button onclick="nav('returns')" class="nav-item w-full text-left px-6 py-3 hover:bg-slate-800 hover:text-white transition-colors" data-target="returns">
+                        ↩️ Return Values
+                    </button>
+                </li>
+
+                <li class="px-6 py-2 mt-4 text-xs font-bold uppercase tracking-wider text-slate-600">Part 2: Challenges</li>
+                <li>
+                    <button onclick="nav('task-min')" class="nav-item w-full text-left px-6 py-3 hover:bg-slate-800 hover:text-white transition-colors" data-target="task-min">
+                        📉 The "Min" Function
+                    </button>
+                </li>
+                <li>
+                    <button onclick="nav('task-pow')" class="nav-item w-full text-left px-6 py-3 hover:bg-slate-800 hover:text-white transition-colors" data-target="task-pow">
+                        🚀 The "Pow" Function
+                    </button>
+                </li>
+                <li>
+                    <button onclick="nav('task-arrow')" class="nav-item w-full text-left px-6 py-3 hover:bg-slate-800 hover:text-white transition-colors" data-target="task-arrow">
+                        ➡️ Arrow Rewrite
+                    </button>
+                </li>
+                <li>
+                    <button onclick="nav('task-discount')" class="nav-item w-full text-left px-6 py-3 hover:bg-slate-800 hover:text-white transition-colors" data-target="task-discount">
+                        🛒 Discount Calc
+                    </button>
+                </li>
+                <li>
+                    <button onclick="nav('task-prime')" class="nav-item w-full text-left px-6 py-3 hover:bg-slate-800 hover:text-white transition-colors" data-target="task-prime">
+                        🔢 Prime Checker
+                    </button>
+                </li>
+            </ul>
+        </div>
+        
+        <div class="p-4 text-xs text-center border-t border-slate-800 text-slate-600">
+            Functions Assignment Lab v1.0
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto bg-slate-50 relative w-full">
+        <!-- Overlay for mobile -->
+        <div id="overlay" class="fixed inset-0 bg-black/50 z-30 hidden md:hidden"></div>
+
+        <div class="max-w-5xl mx-auto p-6 md:p-10 pb-20">
+            
+            <!-- Dashboard View -->
+            <section id="dashboard" class="view-section fade-enter">
+                <header class="mb-8">
+                    <h2 class="text-3xl font-bold text-slate-900 mb-2">Function Mastery Dashboard</h2>
+                    <p class="text-slate-600">Welcome to the interactive lab for <strong>JS Assignment 02</strong>. Explore the modules below to test your understanding of Function Declarations, Expressions, Parameters, and Arrow Syntax.</p>
+                </header>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Progress Chart -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col">
+                        <h3 class="font-bold text-lg text-slate-800 mb-4 border-b pb-2">Skill Radar</h3>
+                        <p class="text-sm text-slate-500 mb-4">Complete the interactive tasks to fill your mastery chart.</p>
+                        <div class="chart-container flex-grow">
+                            <canvas id="skillChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Quick Links / Status -->
+                    <div class="flex flex-col gap-6">
+                        <div class="bg-blue-600 text-white rounded-xl shadow-md p-6">
+                            <h3 class="font-bold text-xl mb-2">Assignment Goals</h3>
+                            <ul class="space-y-2 text-blue-100 text-sm">
+                                <li class="flex items-start"><span class="mr-2">✓</span> Understand variable scope (Local vs Outer).</li>
+                                <li class="flex items-start"><span class="mr-2">✓</span> Handle default parameters and nullish values.</li>
+                                <li class="flex items-start"><span class="mr-2">✓</span> Implement mathematical algorithms (`min`, `pow`).</li>
+                                <li class="flex items-start"><span class="mr-2">✓</span> Refactor code using Arrow Functions (`=>`).</li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                            <h3 class="font-bold text-lg text-slate-800 mb-4">Start Here</h3>
+                            <div class="space-y-3">
+                                <button onclick="nav('scope')" class="w-full text-left p-3 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 transition-all flex justify-between items-center group">
+                                    <span class="font-semibold text-slate-700 group-hover:text-blue-700">Part 1: Theory Analysis</span>
+                                    <span class="text-slate-400 group-hover:text-blue-500">→</span>
+                                </button>
+                                <button onclick="nav('task-min')" class="w-full text-left p-3 rounded-lg bg-slate-50 hover:bg-purple-50 border border-slate-200 hover:border-purple-300 transition-all flex justify-between items-center group">
+                                    <span class="font-semibold text-slate-700 group-hover:text-purple-700">Part 2: Coding Challenges</span>
+                                    <span class="text-slate-400 group-hover:text-purple-500">→</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Q1: Scope View -->
+            <section id="scope" class="view-section hidden fade-enter">
+                <header class="mb-6">
+                    <span class="text-xs font-bold text-blue-600 uppercase tracking-wide">Part 1: Theory</span>
+                    <h2 class="text-2xl font-bold text-slate-900 mt-1">Local vs Outer Variables (Scope)</h2>
+                    <p class="text-slate-600 mt-2">Analyze how variables are accessed inside and outside functions.</p>
+                </header>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Code Block -->
+                    <div class="bg-slate-900 rounded-lg p-6 shadow-lg border border-slate-800 font-code text-sm leading-relaxed overflow-x-auto">
+                        <div class="text-slate-500 mb-2 border-b border-slate-700 pb-2 text-xs">script.js</div>
+<pre>
+<span class="syntax-k">let</span> <span class="syntax-v">userName</span> = <span class="syntax-s">"John"</span>;
+
+<span class="syntax-k">function</span> <span class="syntax-f">showMessage</span>() {
+  <span class="syntax-k">let</span> <span class="syntax-v">userName</span> = <span class="syntax-s">"Bob"</span>; <span class="syntax-c">// Local variable</span>
+  <span class="syntax-k">let</span> <span class="syntax-v">message</span> = <span class="syntax-s">"Hello, "</span> + <span class="syntax-v">userName</span>;
+  <span class="syntax-f">console.log</span>(<span class="syntax-v">message</span>);
+}
+
+<span class="syntax-f">showMessage</span>();
+<span class="syntax-f">console.log</span>(<span class="syntax-v">userName</span>);
+</pre>
+                    </div>
+
+                    <!-- Interaction Area -->
+                    <div class="space-y-6">
+                        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                            <h3 class="font-bold text-slate-800 mb-4">Predict the Output</h3>
+                            
+                            <!-- Q1.1 -->
+                            <div class="mb-6">
+                                <p class="text-sm font-semibold text-slate-700 mb-2">1. What does <code>showMessage()</code> output?</p>
+                                <div class="flex gap-3">
+                                    <button onclick="checkScope(this, 'Bob', 'scope')" class="flex-1 py-2 px-4 border border-slate-300 rounded hover:bg-slate-50 text-sm">Hello, John</button>
+                                    <button onclick="checkScope(this, 'Bob', 'scope')" class="flex-1 py-2 px-4 border border-slate-300 rounded hover:bg-slate-50 text-sm">Hello, Bob</button>
+                                </div>
+                                <div class="feedback hidden mt-2 text-sm p-2 rounded bg-slate-100"></div>
+                            </div>
+
+                            <!-- Q1.2 -->
+                            <div>
+                                <p class="text-sm font-semibold text-slate-700 mb-2">2. What does <code>console.log(userName)</code> output?</p>
+                                <div class="flex gap-3">
+                                    <button onclick="checkScope(this, 'John', 'scope')" class="flex-1 py-2 px-4 border border-slate-300 rounded hover:bg-slate-50 text-sm">John</button>
+                                    <button onclick="checkScope(this, 'John', 'scope')" class="flex-1 py-2 px-4 border border-slate-300 rounded hover:bg-slate-50 text-sm">Bob</button>
+                                </div>
+                                <div class="feedback hidden mt-2 text-sm p-2 rounded bg-slate-100"></div>
+                            </div>
+                        </div>
+
+                        <div class="bg-blue-50 border border-blue-100 p-4 rounded-lg text-sm text-blue-900">
+                            <strong>Key Concept:</strong> The function creates its own <em>local scope</em>. The variable <code>userName</code> declared inside the function "shadows" the outer one. The outer variable remains unchanged.
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Q2: Parameters View -->
+            <section id="params" class="view-section hidden fade-enter">
+                <header class="mb-6">
+                    <span class="text-xs font-bold text-blue-600 uppercase tracking-wide">Part 1: Theory</span>
+                    <h2 class="text-2xl font-bold text-slate-900 mt-1">Parameters & Default Values</h2>
+                    <p class="text-slate-600 mt-2">Test how the nullish coalescing operator <code>??</code> handles different inputs.</p>
+                </header>
+
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="bg-slate-900 p-6 border-b border-slate-800">
+                        <div class="font-code text-sm text-slate-300">
+                            <span class="syntax-k">function</span> <span class="syntax-f">showCount</span>(<span class="syntax-v">count</span>) {<br>
+                            &nbsp;&nbsp;<span class="syntax-f">console.log</span>(<span class="syntax-v">count</span> ?? <span class="syntax-s">"unknown"</span>);<br>
+                            }
+                        </div>
+                    </div>
+                    
+                    <div class="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- Case 1 -->
+                        <div class="text-center">
+                            <div class="font-code text-sm bg-slate-100 py-2 px-4 rounded mb-3 inline-block text-slate-700">showCount(0)</div>
+                            <button onclick="runParamTest(this, 0, 'params')" class="block w-full bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold py-2 px-4 rounded shadow-sm transition">Run</button>
+                            <div class="mt-3 text-sm font-bold h-6 output-area text-blue-600"></div>
+                        </div>
+
+                        <!-- Case 2 -->
+                        <div class="text-center">
+                            <div class="font-code text-sm bg-slate-100 py-2 px-4 rounded mb-3 inline-block text-slate-700">showCount(null)</div>
+                            <button onclick="runParamTest(this, 'unknown', 'params')" class="block w-full bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold py-2 px-4 rounded shadow-sm transition">Run</button>
+                            <div class="mt-3 text-sm font-bold h-6 output-area text-blue-600"></div>
+                        </div>
+
+                        <!-- Case 3 -->
+                        <div class="text-center">
+                            <div class="font-code text-sm bg-slate-100 py-2 px-4 rounded mb-3 inline-block text-slate-700">showCount()</div>
+                            <button onclick="runParamTest(this, 'unknown', 'params')" class="block w-full bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold py-2 px-4 rounded shadow-sm transition">Run</button>
+                            <div class="mt-3 text-sm font-bold h-6 output-area text-blue-600"></div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-50 p-4 text-xs text-slate-500 text-center border-t border-slate-200">
+                        Note: <code>0</code> is a value, so <code>??</code> keeps it. <code>null</code> and <code>undefined</code> trigger the fallback.
+                    </div>
+                </div>
+            </section>
+
+            <!-- Q3: Returns View -->
+            <section id="returns" class="view-section hidden fade-enter">
+                <header class="mb-6">
+                    <span class="text-xs font-bold text-blue-600 uppercase tracking-wide">Part 1: Theory</span>
+                    <h2 class="text-2xl font-bold text-slate-900 mt-1">Return Values</h2>
+                    <p class="text-slate-600 mt-2">What does a function return if there is no <code>return</code> statement?</p>
+                </header>
+
+                <div class="flex flex-col items-center justify-center bg-white p-10 rounded-xl border border-slate-200 shadow-sm text-center">
+                    <div class="font-code text-left bg-slate-900 p-4 rounded-lg shadow-inner mb-6 text-sm">
+                        <span class="syntax-k">function</span> <span class="syntax-f">doNothing</span>() { <br>
+                        &nbsp;&nbsp;<span class="syntax-c">/* empty */</span> <br>
+                        }
+                    </div>
+
+                    <p class="font-semibold text-slate-800 mb-4">Does <code>doNothing() === undefined</code>?</p>
+                    
+                    <button onclick="revealReturn(this)" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-full shadow transition transform hover:scale-105">
+                        Check Result
+                    </button>
+                    
+                    <div id="return-result" class="mt-6 hidden">
+                        <div class="text-4xl mb-2">✅</div>
+                        <p class="text-green-600 font-bold text-lg">True</p>
+                        <p class="text-slate-500 text-sm mt-1">Functions with empty bodies (or no return) return <code>undefined</code>.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Task 1: Min View -->
+            <section id="task-min" class="view-section hidden fade-enter">
+                <header class="mb-6">
+                    <span class="text-xs font-bold text-purple-600 uppercase tracking-wide">Part 2: Challenge 1</span>
+                    <h2 class="text-2xl font-bold text-slate-900 mt-1">The "Min" Function</h2>
+                    <p class="text-slate-600 mt-2">Implement logic to return the lesser of two numbers.</p>
+                </header>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Simulator -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <h3 class="font-bold text-slate-800 mb-4">Function Simulator</h3>
+                        <div class="flex items-center gap-2 mb-4 font-code text-lg">
+                            <span class="text-purple-600">min</span>(
+                            <input type="number" id="min-a" class="border-b-2 border-slate-300 w-16 text-center focus:outline-none focus:border-purple-500" placeholder="a">
+                            ,
+                            <input type="number" id="min-b" class="border-b-2 border-slate-300 w-16 text-center focus:outline-none focus:border-purple-500" placeholder="b">
+                            )
+                        </div>
+                        <button onclick="runMin()" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 rounded-lg shadow-sm transition">Calculate</button>
+                        
+                        <div class="mt-6 p-4 bg-slate-50 rounded-lg border border-slate-200 text-center">
+                            <span class="text-xs text-slate-400 uppercase tracking-wider">Result</span>
+                            <div id="min-result" class="text-3xl font-bold text-slate-800 mt-1">-</div>
+                        </div>
+                    </div>
+
+                    <!-- Code Solution Reveal -->
+                    <div class="flex flex-col justify-center">
+                        <div class="bg-slate-100 p-6 rounded-xl border border-slate-200 relative overflow-hidden group">
+                            <div class="absolute inset-0 bg-slate-100 flex items-center justify-center z-10 group-hover:opacity-0 transition-opacity duration-300 cursor-pointer">
+                                <span class="text-slate-500 font-semibold">Hover to reveal Solution Logic</span>
+                            </div>
+                            <div class="font-code text-sm">
+<pre>
+<span class="syntax-k">function</span> <span class="syntax-f">min</span>(<span class="syntax-v">a</span>, <span class="syntax-v">b</span>) {
+  <span class="syntax-k">if</span> (<span class="syntax-v">a</span> < <span class="syntax-v">b</span>) {
+    <span class="syntax-k">return</span> <span class="syntax-v">a</span>;
+  } <span class="syntax-k">else</span> {
+    <span class="syntax-k">return</span> <span class="syntax-v">b</span>;
+  }
+}
+</pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Task 2: Pow View -->
+            <section id="task-pow" class="view-section hidden fade-enter">
+                <header class="mb-6">
+                    <span class="text-xs font-bold text-purple-600 uppercase tracking-wide">Part 2: Challenge 2</span>
+                    <h2 class="text-2xl font-bold text-slate-900 mt-1">The "Pow" Function</h2>
+                    <p class="text-slate-600 mt-2">Calculate powers with validation. <code>pow(x, n)</code> multiplies x by itself n times.</p>
+                </header>
+
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200">
+                        <!-- Inputs -->
+                        <div class="p-6 col-span-2">
+                            <div class="grid grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Base (x)</label>
+                                    <input type="number" id="pow-x" class="w-full border border-slate-300 rounded p-2 focus:ring-2 focus:ring-purple-200 outline-none" placeholder="e.g. 3">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Power (n)</label>
+                                    <input type="number" id="pow-n" class="w-full border border-slate-300 rounded p-2 focus:ring-2 focus:ring-purple-200 outline-none" placeholder="e.g. 3">
+                                </div>
+                            </div>
+                            <button onclick="runPow()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-6 rounded shadow-sm transition">Calculate Power</button>
+                            <p class="text-xs text-slate-400 mt-2 italic">* 'n' must be a positive integer.</p>
+                        </div>
+
+                        <!-- Result Display -->
+                        <div class="p-6 flex flex-col items-center justify-center bg-slate-50">
+                            <span class="text-xs text-slate-400 uppercase tracking-wider">Output</span>
+                            <div id="pow-result" class="text-4xl font-bold text-slate-800 mt-2">-</div>
+                            <div id="pow-error" class="text-xs text-red-500 mt-2 font-semibold hidden"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 bg-yellow-50 border border-yellow-100 p-4 rounded-lg text-sm text-yellow-800 flex gap-3">
+                    <span class="text-2xl">💡</span>
+                    <div>
+                        <strong>Requirement Check:</strong> The assignment asks to use <code>prompt</code>. In a real web app, we use input fields (like above) for better UX, but the logic remains: check if <code>n &lt; 1</code> and return/alert an error if true.
+                    </div>
+                </div>
+            </section>
+
+            <!-- Task 3: Arrow View -->
+            <section id="task-arrow" class="view-section hidden fade-enter">
+                <header class="mb-6">
+                    <span class="text-xs font-bold text-purple-600 uppercase tracking-wide">Part 2: Challenge 3</span>
+                    <h2 class="text-2xl font-bold text-slate-900 mt-1">Arrow Function Refactor</h2>
+                    <p class="text-slate-600 mt-2">Transform Function Expressions into concise Arrow Functions.</p>
+                </header>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-0 lg:gap-8 bg-slate-900 rounded-xl overflow-hidden shadow-xl border border-slate-800">
+                    <!-- Original -->
+                    <div class="p-6 border-b lg:border-b-0 lg:border-r border-slate-700 relative">
+                        <div class="absolute top-0 left-0 bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-br">Before</div>
+                        <div class="font-code text-sm text-slate-300 mt-4 leading-relaxed">
+<pre>
+<span class="syntax-k">let</span> <span class="syntax-f">ask</span> = <span class="syntax-k">function</span>(<span class="syntax-v">question</span>, <span class="syntax-v">yes</span>, <span class="syntax-v">no</span>) {
+  <span class="syntax-k">if</span> (<span class="syntax-f">confirm</span>(<span class="syntax-v">question</span>)) <span class="syntax-f">yes</span>();
+  <span class="syntax-k">else</span> <span class="syntax-f">no</span>();
+};
+
+<span class="syntax-f">ask</span>(
+  <span class="syntax-s">"Do you agree?"</span>,
+  <span class="syntax-k">function</span>() { <span class="syntax-f">alert</span>(<span class="syntax-s">"Agreed"</span>); },
+  <span class="syntax-k">function</span>() { <span class="syntax-f">alert</span>(<span class="syntax-s">"Canceled"</span>); }
+);
+</pre>
+                        </div>
+                    </div>
+
+                    <!-- Refactored -->
+                    <div class="p-6 relative bg-slate-800 flex flex-col justify-center">
+                        <div class="absolute top-0 left-0 bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-br">After</div>
+                        
+                        <div id="arrow-blur" class="absolute inset-0 bg-slate-800/90 backdrop-blur-sm flex items-center justify-center z-10 transition-opacity duration-500">
+                            <button onclick="revealArrow()" class="bg-green-600 hover:bg-green-500 text-white font-bold py-3 px-6 rounded-full shadow-lg transform hover:scale-105 transition">
+                                ✨ Refactor to Arrow Syntax
+                            </button>
+                        </div>
+
+                        <div class="font-code text-sm text-slate-300 mt-4 leading-relaxed">
+<pre>
+<span class="syntax-k">let</span> <span class="syntax-f">ask</span> = (<span class="syntax-v">question</span>, <span class="syntax-v">yes</span>, <span class="syntax-v">no</span>) <span class="syntax-k">=></span> {
+  <span class="syntax-k">if</span> (<span class="syntax-f">confirm</span>(<span class="syntax-v">question</span>)) <span class="syntax-f">yes</span>();
+  <span class="syntax-k">else</span> <span class="syntax-f">no</span>();
+};
+
+<span class="syntax-f">ask</span>(
+  <span class="syntax-s">"Do you agree?"</span>,
+  () <span class="syntax-k">=></span> <span class="syntax-f">alert</span>(<span class="syntax-s">"Agreed"</span>),
+  () <span class="syntax-k">=></span> <span class="syntax-f">alert</span>(<span class="syntax-s">"Canceled"</span>)
+);
+</pre>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 text-center">
+                    <p class="text-sm text-slate-500">Notice how <code>function() { ... }</code> becomes <code>() => ...</code> and function keywords disappear.</p>
+                </div>
+            </section>
+
+            <!-- Task 4: Discount View -->
+            <section id="task-discount" class="view-section hidden fade-enter">
+                <header class="mb-6">
+                    <span class="text-xs font-bold text-purple-600 uppercase tracking-wide">Part 2: Challenge 4</span>
+                    <h2 class="text-2xl font-bold text-slate-900 mt-1">E-Commerce Discount</h2>
+                    <p class="text-slate-600 mt-2">Create a practical function to calculate the final price after applying a percentage discount.</p>
+                </header>
+
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6 rounded-r-lg shadow-sm">
+                    <h4 class="font-bold text-blue-900 text-sm flex items-center gap-2">
+                        <span class="text-lg">🎯</span> Mandatory Requirement: Write it in 3 ways!
+                    </h4>
+                    <p class="text-sm text-blue-800 mt-1">To pass this task, you must write the solution code in your editor using all three syntaxes:</p>
+                    <ul class="list-disc pl-5 mt-2 text-sm text-blue-900 font-code">
+                        <li>Function Declaration: <span class="text-slate-500">function calc(price, disc) { ... }</span></li>
+                        <li>Function Expression: <span class="text-slate-500">let calc = function(price, disc) { ... }</span></li>
+                        <li>Arrow Function: <span class="text-slate-500">let calc = (price, disc) => { ... }</span></li>
+                    </ul>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <h3 class="font-bold text-slate-800 mb-4">Simulator</h3>
+                        <div class="space-y-4 mb-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Original Price ($)</label>
+                                <input type="number" id="disc-price" class="w-full border border-slate-300 rounded p-2 focus:outline-none focus:border-purple-500" placeholder="e.g. 100">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Discount (%)</label>
+                                <input type="number" id="disc-percent" class="w-full border border-slate-300 rounded p-2 focus:outline-none focus:border-purple-500" placeholder="e.g. 20">
+                            </div>
+                        </div>
+                        <button onclick="runDiscount()" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 rounded-lg shadow-sm transition">Calculate Final Price</button>
+                    </div>
+
+                    <div class="bg-slate-900 p-6 rounded-xl border border-slate-800 flex flex-col justify-center items-center text-center">
+                        <span class="text-xs text-slate-400 uppercase tracking-wider mb-2">Final Output</span>
+                        <div id="disc-result" class="text-4xl font-bold text-green-400 font-code">-</div>
+                        <div id="disc-error" class="text-xs text-red-400 mt-3 hidden"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Task 5: Prime Checker View -->
+            <section id="task-prime" class="view-section hidden fade-enter">
+                <header class="mb-6">
+                    <span class="text-xs font-bold text-purple-600 uppercase tracking-wide">Part 2: Challenge 5</span>
+                    <h2 class="text-2xl font-bold text-slate-900 mt-1">Prime Number Checker</h2>
+                    <p class="text-slate-600 mt-2">An algorithmic challenge: Check if a number is prime (only divisible by 1 and itself).</p>
+                </header>
+
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6 rounded-r-lg shadow-sm">
+                    <h4 class="font-bold text-blue-900 text-sm flex items-center gap-2">
+                        <span class="text-lg">🎯</span> Mandatory Requirement: Write it in 3 ways!
+                    </h4>
+                    <p class="text-sm text-blue-800 mt-1">Like the previous task, prove your mastery by writing this logic as a <strong>Declaration</strong>, an <strong>Expression</strong>, and an <strong>Arrow Function</strong>.</p>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col md:flex-row gap-6 items-center">
+                    <div class="w-full md:w-1/2">
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Enter a Number to check</label>
+                        <div class="flex gap-2">
+                            <input type="number" id="prime-num" class="w-full border border-slate-300 rounded p-3 focus:outline-none focus:border-purple-500 text-lg" placeholder="e.g. 7">
+                            <button onclick="runPrime()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold px-6 rounded shadow-sm transition">Check</button>
+                        </div>
+                    </div>
+                    <div class="w-full md:w-1/2 p-4 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-center min-h-[100px]">
+                        <div id="prime-result" class="text-xl font-bold text-slate-400">Result will appear here</div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        // --- State ---
+        const state = {
+            scores: {
+                scope: 0,
+                params: 0,
+                returns: 0,
+                logic: 0,
+                syntax: 0
+            }
+        };
+
+        // --- Chart Config ---
+        let skillChart;
+
+        function initChart() {
+            const ctx = document.getElementById('skillChart').getContext('2d');
+            skillChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Scope', 'Parameters', 'Return Values', 'Algorithms (Min/Pow)', 'Arrow Syntax'],
+                    datasets: [{
+                        label: 'Mastery Level',
+                        data: [1, 1, 1, 1, 1],
+                        backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        pointBackgroundColor: '#2563eb',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: '#2563eb'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: '#e2e8f0' },
+                            grid: { color: '#e2e8f0' },
+                            pointLabels: {
+                                font: { size: 12, family: "'Inter', sans-serif", weight: '600' },
+                                color: '#475569'
+                            },
+                            suggestedMin: 0,
+                            suggestedMax: 10,
+                            ticks: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        function updateScore(category, points) {
+            const map = {
+                'scope': 0,
+                'params': 1,
+                'returns': 2,
+                'logic': 3,
+                'syntax': 4
+            };
+            
+            const idx = map[category];
+            const current = skillChart.data.datasets[0].data[idx];
+            if(current < 10) {
+                skillChart.data.datasets[0].data[idx] = Math.min(10, current + points);
+                skillChart.update();
+            }
+        }
+
+        // --- Navigation ---
+        function nav(targetId) {
+            // Update Sidebar UI
+            document.querySelectorAll('.nav-item').forEach(el => {
+                el.classList.remove('active');
+                if(el.dataset.target === targetId) el.classList.add('active');
+            });
+
+            // Update View
+            document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(targetId).classList.remove('hidden');
+
+            // Mobile Menu Close
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+            document.getElementById('overlay').classList.add('hidden');
+        }
+
+        // --- Logic: Part 1 ---
+        function checkScope(btn, correctVal, category) {
+            const isCorrect = btn.innerText.includes(correctVal);
+            const feedback = btn.parentElement.nextElementSibling;
+            
+            feedback.classList.remove('hidden');
+            
+            // Disable siblings
+            const siblings = btn.parentElement.children;
+            for(let sib of siblings) sib.disabled = true;
+
+            if(isCorrect) {
+                btn.classList.add('bg-green-100', 'border-green-500', 'text-green-800');
+                feedback.innerHTML = `✅ <strong>Correct!</strong> The output is <code>${correctVal}</code>.`;
+                feedback.classList.add('text-green-700', 'bg-green-50');
+                updateScore(category, 5); // 2 questions = 10 pts
+            } else {
+                btn.classList.add('bg-red-50', 'border-red-300', 'text-red-700');
+                feedback.innerHTML = `❌ <strong>Incorrect.</strong> The correct answer was <code>${correctVal}</code>.`;
+                feedback.classList.add('text-red-700', 'bg-red-50');
+            }
+        }
+
+        function runParamTest(btn, expected, category) {
+            const outputDiv = btn.nextElementSibling;
+            outputDiv.innerText = `> ${expected}`;
+            updateScore(category, 3.3);
+            btn.disabled = true;
+            btn.innerText = "Ran";
+        }
+
+        function revealReturn(btn) {
+            document.getElementById('return-result').classList.remove('hidden');
+            btn.classList.add('hidden');
+            updateScore('returns', 10);
+        }
+
+        // --- Logic: Part 2 ---
+        function runMin() {
+            const a = parseFloat(document.getElementById('min-a').value);
+            const b = parseFloat(document.getElementById('min-b').value);
+            const resDiv = document.getElementById('min-result');
+
+            if(isNaN(a) || isNaN(b)) {
+                resDiv.innerText = "?";
+                return;
+            }
+
+            const min = a < b ? a : b;
+            resDiv.innerText = min;
+            updateScore('logic', 2);
+        }
+
+        function runPow() {
+            const x = parseInt(document.getElementById('pow-x').value);
+            const n = parseInt(document.getElementById('pow-n').value);
+            const resDiv = document.getElementById('pow-result');
+            const errDiv = document.getElementById('pow-error');
+
+            // Reset
+            resDiv.innerText = "-";
+            errDiv.classList.add('hidden');
+
+            if(isNaN(x) || isNaN(n)) return;
+
+            // Logic Check (Requirement: n must be positive integer)
+            if (n < 1) {
+                errDiv.innerText = "Error: Power 'n' must be a positive integer (n >= 1).";
+                errDiv.classList.remove('hidden');
+                return;
+            }
+
+            // Calculation
+            let result = x;
+            for (let i = 1; i < n; i++) {
+                result *= x;
+            }
+            // OR simply Math.pow(x, n), but loop shows understanding of logic
+
+            resDiv.innerText = result;
+            updateScore('logic', 2);
+        }
+
+        function revealArrow() {
+            document.getElementById('arrow-blur').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('arrow-blur').style.display = 'none';
+            }, 500);
+            updateScore('syntax', 10);
+        }
+
+        function runDiscount() {
+            const price = parseFloat(document.getElementById('disc-price').value);
+            const discount = parseFloat(document.getElementById('disc-percent').value);
+            const resDiv = document.getElementById('disc-result');
+            const errDiv = document.getElementById('disc-error');
+
+            resDiv.innerText = "-";
+            errDiv.classList.add('hidden');
+
+            if(isNaN(price) || isNaN(discount)) return;
+
+            if (price < 0 || discount < 0 || discount > 100) {
+                errDiv.innerText = "Invalid inputs. Price must be >= 0, and discount between 0 and 100.";
+                errDiv.classList.remove('hidden');
+                return;
+            }
+
+            const finalPrice = price - (price * (discount / 100));
+            resDiv.innerText = "$" + finalPrice.toFixed(2);
+            updateScore('logic', 3);
+        }
+
+        function runPrime() {
+            const num = parseInt(document.getElementById('prime-num').value);
+            const resDiv = document.getElementById('prime-result');
+
+            if(isNaN(num)) return;
+
+            let isPrime = true;
+            if (num <= 1) {
+                isPrime = false;
+            } else {
+                for (let i = 2; i <= Math.sqrt(num); i++) {
+                    if (num % i === 0) {
+                        isPrime = false;
+                        break;
+                    }
+                }
+            }
+
+            if(isPrime) {
+                resDiv.innerHTML = `<span class="text-green-600">✅ ${num} is a Prime Number!</span>`;
+            } else {
+                resDiv.innerHTML = `<span class="text-red-500">❌ ${num} is NOT Prime.</span>`;
+            }
+            updateScore('logic', 3);
+        }
+
+        // --- Init ---
+        window.addEventListener('load', () => {
+            initChart();
+
+            // Mobile Menu
+            const menuBtn = document.getElementById('menuBtn');
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('overlay');
+
+            menuBtn.addEventListener('click', () => {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+            });
+
+            overlay.addEventListener('click', () => {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            });
+        });
+
+    </script>
+</body>
+</html>
